@@ -698,7 +698,7 @@ function actualiserNouvelleConsigne() {
 function envoyerNouvelleConsigne() {
   const message = document.getElementById('messageConsigne');
   const consigne = window.nouvelleConsigne;
-
+  window.modificationConsigneEnCours = false;
   if (!Number.isFinite(consigne) || consigne < 15 || consigne > 25) {
     message.textContent = 'Consigne invalide.';
     return;
@@ -1467,14 +1467,15 @@ if (live) {
   document.getElementById('liveConsigne').innerHTML =
     consigneActuelle.toFixed(1) + ' <span class="unit">°C</span>';
 
-  // Synchronisation de la consigne à modifier
-  if (!window.consigneEnCoursInitialisee) {
-    window.nouvelleConsigne = consigneActuelle;
-    window.consigneEnCoursInitialisee = true;
+// Synchronisation avec la consigne réelle de MELCloud
+if (!window.modificationConsigneEnCours &&
+    window.consigneAttendueVerification === undefined) {
 
-    document.getElementById('nouvelleConsigne').textContent =
-      window.nouvelleConsigne.toFixed(1) + ' °C';
-  }
+  window.nouvelleConsigne = consigneActuelle;
+  window.consigneEnCoursInitialisee = true;
+
+  actualiserNouvelleConsigne();
+}
 
 const boutonPower = document.getElementById('livePower');
 

@@ -511,6 +511,27 @@ h1 {
 
 </div>
 
+
+<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:18px;">
+
+  <div style="background:#1f2937; padding:10px; border-radius:8px; text-align:center;">
+    <div style="font-size:11px; color:#f59e0b;">Évolution consommation</div>
+    <div id="energyCompareConsumed" style="font-size:17px; font-weight:bold; margin-top:5px;">—</div>
+  </div>
+
+  <div style="background:#1f2937; padding:10px; border-radius:8px; text-align:center;">
+    <div style="font-size:11px; color:#38bdf8;">Évolution production</div>
+    <div id="energyCompareProduced" style="font-size:17px; font-weight:bold; margin-top:5px;">—</div>
+  </div>
+
+  <div style="background:#1f2937; padding:10px; border-radius:8px; text-align:center;">
+    <div style="font-size:11px; color:#4ade80;">Évolution COP</div>
+    <div id="energyCompareCop" style="font-size:17px; font-weight:bold; margin-top:5px;">—</div>
+  </div>
+
+</div>
+
+  
 <div style="height:360px; position:relative;">
   <canvas id="energyChart"></canvas>
 </div>
@@ -945,6 +966,193 @@ cop: {
   }
 });
 
+
+// ==========================================
+// COMPARAISON AVEC L'ANNÉE PRÉCÉDENTE
+// ==========================================
+
+function chargerComparaisonEnergie(annee, consommation, production) {
+
+  const afficher = (id, variation, favorableSiHausse) => {
+    const element = document.getElementById(id);
+    if (!element) return;
+
+    if (variation === null || !Number.isFinite(variation)) {
+      element.textContent = 'N/D';
+      element.style.color = '#9ca3af';
+      return;
+    }
+
+    const signe = variation > 0 ? '+' : '';
+    const fleche = variation > 0 ? '▲' : variation < 0 ? '▼' : '●';
+
+    element.textContent =
+      fleche + ' ' + signe + variation.toFixed(1) + ' %';
+
+    const favorable =
+      variation === 0 ? null :
+      (variation > 0) === favorableSiHausse;
+
+    element.style.color =
+      favorable === null ? '#9ca3af' :
+      favorable ? '#4ade80' : '#f87171';
+  };
+
+  const ids = [
+    'energyCompareConsumed',
+    'energyCompareProduced',
+    'energyCompareCop'
+  ];
+
+  ids.forEach(id => {
+    const element = document.getElementById(id);
+    if (element) {
+      element.textContent = '…';
+      element.style.color = '#9ca3af';
+    }
+  });
+
+  if (annee <= 2024) {
+    ids.forEach(id => {
+      const element = document.getElementById(id);
+      if (element) element.textContent = 'N/D';
+    });
+    return;
+  }
+
+  const anneePrecedente = annee - 1;
+  const callbackName =
+    'ecodanCompare_' + Date.now() + '_' +
+    Math.floor(Math.random() * 100000);
+
+  const script = document.createElement('script');
+
+  window[callbackName] = function(resultat) {
+    try {
+      if (!resultat || !resultat.success ||
+          !Array.isArray(resultat.data)) {
+        throw new Error('Données de comparaison invalides');
+      }
+
+      const precedent = Array(12).fill(null);
+
+      resultat.data.forEach(d => {
+        const index = Number(String(d.mois).slice(4, 6)) - 1;
+
+        if (index >= 0 && index < 12) {
+          precedent[index] = {
+            consommation: d.consommation === null
+              ? null : Number(d.consommation),
+            production: d.production === null
+              ? null : Number(d.production)
+          };
+        }
+      });
+
+      let consoActuelle = 0;
+      let consoPrecedente = 0;
+      let prodActuelle = 0;
+      let prodPrecedente = 0;
+
+      let copConsoActuelle = 0;
+      let copConsoPrecedente = 0;
+      let copProdActuelle = 0;
+      let copProdPrecedente = 0;
+
+      consommation.forEach((valeur, i) => {
+        const ancien = precedent[i];
+
+        if (!ancien) return;
+
+        // Comparaison de consommation
+        if (valeur !== null && ancien.consommation !== null) {
+          consoActuelle += valeur;
+          consoPrecedente += ancien.consommation;
+        }
+
+        // Comparaison de production
+        if (production[i] !== null && ancien.production !== null) {
+          prodActuelle += production[i];
+          prodPrecedente += ancien.production;
+        }
+
+        // COP calculé sur les mêmes mois disponibles
+        if (
+          valeur !== null &&
+          ancien.consommation !== null &&
+          production[i] !== null &&
+          ancien.production !== null
+        ) {
+          copConsoActuelle += valeur;
+          copConsoPrecedente += ancien.consommation;
+          copProdActuelle += production[i];
+          copProdPrecedente += ancien.production;
+        }
+      });
+
+      const variation = (actuel, ancien) => {
+        if (ancien === 0) return null;
+        return ((actuel / ancien) - 1) * 100;
+      };
+
+      afficher(
+        'energyCompareConsumed',
+        variation(consoActuelle, consoPrecedente),
+        false
+      );
+
+      afficher(
+        'energyCompareProduced',
+        variation(prodActuelle, prodPrecedente),
+        true
+      );
+
+      const copActuel = copConsoActuelle > 0
+        ? copProdActuelle / copConsoActuelle : null;
+
+      const copAncien = copConsoPrecedente > 0
+        ? copProdPrecedente / copConsoPrecedente : null;
+
+      afficher(
+        'energyCompareCop',
+        copActuel !== null && copAncien !== null
+          ? variation(copActuel, copAncien)
+          : null,
+        true
+      );
+
+    } catch (erreur) {
+      console.error('Comparaison énergétique :', erreur);
+      ids.forEach(id => {
+        const element = document.getElementById(id);
+        if (element) element.textContent = 'N/D';
+      });
+    } finally {
+      delete window[callbackName];
+      script.remove();
+    }
+  };
+
+  script.onerror = function() {
+    ids.forEach(id => {
+      const element = document.getElementById(id);
+      if (element) element.textContent = 'N/D';
+    });
+
+    delete window[callbackName];
+    script.remove();
+  };
+
+  script.src =
+    'https://script.google.com/macros/s/AKfycbx-6Ez5m1JCrAySFFJ_oo2--x6loGK9uqW_emEJiBmzo_zsZGUREEm09rmAu_yY9XnJZA/exec' +
+    '?energie=1&annee=' + anneePrecedente +
+    '&callback=' + callbackName +
+    '&t=' + Date.now();
+
+  document.body.appendChild(script);
+}
+
+  
 // Chargement des données d'une année
 function chargerEnergieAnnuelle(annee) {
   anneeEnergie = annee;
@@ -960,7 +1168,7 @@ function chargerEnergieAnnuelle(annee) {
     dataset.data = Array(12).fill(null);
   });
   window.energyChart.update();
-
+  chargerComparaisonEnergie(annee, consommation, production);
   const callbackName =
     'ecodanEnergyCallback_' + Date.now() + '_' +
     Math.floor(Math.random() * 100000);

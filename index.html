@@ -488,9 +488,33 @@ h1 {
     <button id="nextEnergyYear" type="button" aria-label="Année suivante">▶</button>
   </div>
 
-  <div style="height:360px; position:relative;">
-    <canvas id="energyChart"></canvas>
+
+<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:18px;">
+
+  <div style="background:#292524; padding:12px; border-radius:8px; text-align:center;">
+    <div style="font-size:12px; color:#f59e0b;">Consommation</div>
+    <div id="energyTotalConsumed" style="font-size:20px; font-weight:bold; margin-top:5px;">—</div>
+    <div style="font-size:11px; color:#9ca3af;">kWh</div>
   </div>
+
+  <div style="background:#1e293b; padding:12px; border-radius:8px; text-align:center;">
+    <div style="font-size:12px; color:#38bdf8;">Production</div>
+    <div id="energyTotalProduced" style="font-size:20px; font-weight:bold; margin-top:5px;">—</div>
+    <div style="font-size:11px; color:#9ca3af;">kWh</div>
+  </div>
+
+  <div style="background:#14532d; padding:12px; border-radius:8px; text-align:center;">
+    <div style="font-size:12px; color:#4ade80;">COP global</div>
+    <div id="energyAnnualCop" style="font-size:20px; font-weight:bold; margin-top:5px;">—</div>
+    <div style="font-size:11px; color:#9ca3af;">Production / consommation</div>
+  </div>
+
+</div>
+
+<div style="height:360px; position:relative;">
+  <canvas id="energyChart"></canvas>
+</div>
+
 </section>
   
 <section class="panel" id="timerPanel">
@@ -844,53 +868,79 @@ window.energyChart = new Chart(ctxEnergy, {
           usePointStyle: true
         }
       },
-      tooltip: {
-        callbacks: {
-          label: function(context) {
-            const valeur = context.parsed.y;
-            if (valeur === null || valeur === undefined) return null;
 
-            if (context.dataset.yAxisID === 'cop') {
-              return 'COP : ' + valeur.toFixed(2);
-            }
+tooltip: {
+  backgroundColor: '#111827',
+  titleColor: '#ffffff',
+  bodyColor: '#e5e7eb',
+  borderColor: '#4b5563',
+  borderWidth: 1,
+  padding: 12,
+  displayColors: true,
+  callbacks: {
+    title: function(items) {
+      return items.length ? items[0].label : '';
+    },
+    label: function(context) {
+      const valeur = context.parsed.y;
+      if (valeur === null || valeur === undefined) return null;
 
-            return context.dataset.label + ' : ' +
-              valeur.toLocaleString('fr-FR', {
-                maximumFractionDigits: 1
-              }) + ' kWh';
-          }
-        }
+      if (context.dataset.yAxisID === 'cop') {
+        return 'COP : ' + valeur.toFixed(2);
       }
+
+      return context.dataset.label + ' : ' +
+        valeur.toLocaleString('fr-FR', {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1
+        }) + ' kWh';
+    }
+  }
+}
+
     },
     scales: {
       x: {
         ticks: { color: '#9ca3af' },
         grid: { color: '#374151' }
       },
-      energie: {
-        type: 'linear',
-        position: 'left',
-        beginAtZero: true,
-        title: {
-          display: true,
-          text: 'Énergie (kWh)',
-          color: '#9ca3af'
-        },
-        ticks: { color: '#9ca3af' },
-        grid: { color: '#374151' }
-      },
-      cop: {
-        type: 'linear',
-        position: 'right',
-        beginAtZero: true,
-        title: {
-          display: true,
-          text: 'COP',
-          color: '#22c55e'
-        },
-        ticks: { color: '#22c55e' },
-        grid: { drawOnChartArea: false }
-      }
+
+energie: {
+  type: 'linear',
+  position: 'left',
+  beginAtZero: true,
+  title: {
+    display: true,
+    text: 'Énergie (kWh)',
+    color: '#9ca3af'
+  },
+  ticks: {
+    color: '#9ca3af',
+    precision: 0,
+    callback: function(value) {
+      return Number(value).toLocaleString('fr-FR');
+    }
+  },
+  grid: { color: '#374151' }
+},
+cop: {
+  type: 'linear',
+  position: 'right',
+  beginAtZero: true,
+  title: {
+    display: true,
+    text: 'COP',
+    color: '#22c55e'
+  },
+  ticks: {
+    color: '#22c55e',
+    callback: function(value) {
+      return Number(value).toFixed(1);
+    }
+  },
+  grid: { drawOnChartArea: false }
+}
+
     }
   }
 });
@@ -946,11 +996,40 @@ function chargerEnergieAnnuelle(annee) {
       });
 
       // Mise à jour du graphique
-      window.energyChart.data.datasets[0].data = consommation;
-      window.energyChart.data.datasets[1].data = production;
-      window.energyChart.data.datasets[2].data = cop;
 
-      window.energyChart.update();
+window.energyChart.data.datasets[0].data = consommation;
+window.energyChart.data.datasets[1].data = production;
+window.energyChart.data.datasets[2].data = cop;
+
+// Calcul des totaux annuels à partir des mois renseignés
+const totalConsomme = consommation.reduce(
+  (somme, valeur) => somme + (valeur === null ? 0 : valeur), 0
+);
+
+const totalProduit = production.reduce(
+  (somme, valeur) => somme + (valeur === null ? 0 : valeur), 0
+);
+
+const copAnnuel = totalConsomme > 0
+  ? totalProduit / totalConsomme
+  : null;
+
+// Affichage des indicateurs
+document.getElementById('energyTotalConsumed').textContent =
+  totalConsomme.toLocaleString('fr-FR', {
+    maximumFractionDigits: 1
+  });
+
+document.getElementById('energyTotalProduced').textContent =
+  totalProduit.toLocaleString('fr-FR', {
+    maximumFractionDigits: 1
+  });
+
+document.getElementById('energyAnnualCop').textContent =
+  copAnnuel === null ? '—' : copAnnuel.toFixed(2);
+
+window.energyChart.update();
+
 
     } finally {
       delete window[callbackName];

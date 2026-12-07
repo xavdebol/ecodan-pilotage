@@ -1168,7 +1168,6 @@ function chargerEnergieAnnuelle(annee) {
     dataset.data = Array(12).fill(null);
   });
   window.energyChart.update();
-  chargerComparaisonEnergie(annee, consommation, production);
   const callbackName =
     'ecodanEnergyCallback_' + Date.now() + '_' +
     Math.floor(Math.random() * 100000);
@@ -1238,7 +1237,8 @@ document.getElementById('energyAnnualCop').textContent =
 
 window.energyChart.update();
 
-
+chargerComparaisonEnergie(annee, consommation, production);
+      
     } finally {
       delete window[callbackName];
       script.remove();

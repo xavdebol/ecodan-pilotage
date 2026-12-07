@@ -387,58 +387,130 @@ h1 {
   position: relative;
 }
 
+    /* En-tête et état de la PAC */
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.app-header h1 {
+  margin: 0;
+}
+
+#livePower {
+  border: 0;
+  border-radius: 20px;
+  padding: 8px 16px;
+  min-width: 76px;
+  font-size: 14px;
+  font-weight: bold;
+  color: white;
+  background: #198754;
+  cursor: default;
+}
+
+#livePower.off {
+  background: #dc3545;
+}
+
+/* Commande de consigne */
+.consigne-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.consigne-controls button {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 8px;
+  background: #374151;
+  color: white;
+  font-size: 25px;
+  cursor: pointer;
+}
+
+.consigne-controls button:active {
+  background: #0d6efd;
+}
+
+#nouvelleConsigne {
+  font-size: 25px;
+  font-weight: bold;
+  text-align: center;
+  flex: 1;
+}
+
+.infos-pac {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0 0 22px;
+  color: #9ca3af;
+  font-size: 13px;
+}
+
+.infos-pac strong {
+  color: #d1d5db;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .app-header h1 {
+    font-size: 21px;
+  }
+}
   </style>
 </head>
 <body>
 <main>
-  <h1>Ecodan Pilotage</h1>
-  <div class="subtitle">Surveillance de votre pompe à chaleur Mitsubishi</div>
+<main>
+
+  <div class="app-header">
+    <h1>ECODAN PILOTAGE</h1>
+    <button id="livePower" type="button" disabled>--</button>
+  </div>
 
   <section class="cards">
-  <div class="card">
-    <div class="label">Température extérieure</div>
-    <div class="value" id="liveExterieur">-- <span class="unit">°C</span></div>
-  </div>
-  <div class="card">
-    <div class="label">Température ambiante</div>
-    <div class="value" id="liveInterieur">-- <span class="unit">°C</span></div>
-  </div>
-</section>
-<section class="cards">
-  <div class="card">
-    <div class="label">Consigne chauffage</div>
-    <div class="value" id="liveConsigne">-- <span class="unit">°C</span></div>
-  </div>
 
-  <div class="card">
-    <div class="label">Modifier la consigne</div>
-    <div style="display:flex; align-items:center; gap:12px; margin-top:12px;">
-      <button id="btnMoins" type="button">−</button>
-      <div id="nouvelleConsigne" style="font-size:24px; font-weight:bold;">20 °C</div>
-      <button id="btnPlus" type="button">+</button>
+    <div class="card">
+      <div class="label">Température extérieure</div>
+      <div class="value" id="liveExterieur">-- <span class="unit">°C</span></div>
     </div>
-    <button id="btnAppliquer" type="button" style="margin-top:12px;">
-      Appliquer
-    </button>
-    <div id="messageConsigne" style="margin-top:8px; font-size:13px;"></div>
-  </div>
-</section>
 
-  <div class="card">
-    <div class="label">État de la PAC</div>
-    <div class="value" id="livePower">--</div>
-  </div>
+    <div class="card">
+      <div class="label">Température ambiante</div>
+      <div class="value" id="liveInterieur">-- <span class="unit">°C</span></div>
+    </div>
 
-  <div class="card">
-    <div class="label">Demande chauffage</div>
-    <div class="value" id="liveDemande">-- %</div>
-  </div>
+    <div class="card">
+      <div class="label">Consigne chauffage</div>
 
-  <div class="card">
-    <div class="label">Connexion MELCloud</div>
-    <div class="value" id="liveConnexion">--</div>
+      <div class="consigne-controls">
+        <button id="btnMoins" type="button" aria-label="Diminuer la consigne">−</button>
+
+        <div id="nouvelleConsigne">-- °C</div>
+
+        <button id="btnPlus" type="button" aria-label="Augmenter la consigne">+</button>
+      </div>
+
+      <div id="liveConsigne" style="display:none;"></div>
+
+      <div id="messageConsigne" style="margin-top:8px; font-size:13px;"></div>
+    </div>
+
+  </section>
+
+  <div class="infos-pac">
+    <span>Demande chauffage : <strong id="liveDemande">-- %</strong></span>
+    <span>MELCloud : <strong id="liveConnexion">--</strong></span>
   </div>
-</section>
 <section class="cards" id="liveTemperatures">
   <div class="card">
     <div class="label">Température de départ</div>
@@ -610,17 +682,23 @@ h1 {
 
 
 <script>
-  // Gestion de la consigne de chauffage
+// ==========================================
+// GESTION DE LA CONSIGNE DE CHAUFFAGE
+// ==========================================
+
+let temporisationConsigne = null;
+
+// Affichage de la consigne en cours de modification
 function actualiserNouvelleConsigne() {
   document.getElementById('nouvelleConsigne').textContent =
     window.nouvelleConsigne.toFixed(1) + ' °C';
 }
-// Envoi de la nouvelle consigne à la PAC
-document.getElementById('btnAppliquer').addEventListener('click', function() {
+
+// Envoi de la consigne à la PAC
+function envoyerNouvelleConsigne() {
   const message = document.getElementById('messageConsigne');
   const consigne = window.nouvelleConsigne;
-console.log('[ECODAN] Consigne préparée pour envoi :', consigne);
-  
+
   if (!Number.isFinite(consigne) || consigne < 15 || consigne > 25) {
     message.textContent = 'Consigne invalide.';
     return;
@@ -628,50 +706,70 @@ console.log('[ECODAN] Consigne préparée pour envoi :', consigne);
 
   message.textContent = 'Envoi de la commande...';
 
-fetch('https://script.google.com/macros/s/AKfycbyvdvsUrmhJefHjFVB08_j-W6aYZoVlH2e5htC9tSgFdtQN06TlAj7vwveS7dKCcCpiqQ/exec', {
-  method: 'POST',
-  mode: 'no-cors',
-  headers: {
-    'Content-Type': 'text/plain;charset=UTF-8'
-  },
-  body: JSON.stringify({
-    consigne: consigne
+  console.log('[ECODAN] Consigne préparée pour envoi :', consigne);
+
+  fetch('https://script.google.com/macros/s/AKfycbyvdvsUrmhJefHjFVB08_j-W6aYZoVlH2e5htC9tSgFdtQN06TlAj7vwveS7dKCcCpiqQ/exec', {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: {
+      'Content-Type': 'text/plain;charset=UTF-8'
+    },
+    body: JSON.stringify({
+      consigne: consigne
+    })
   })
-})
-.then(function() {
-  // Mémorisation de la consigne à vérifier
-  window.consigneAttendueVerification = consigne;
-  window.tentativesVerification = 0;
+  .then(function() {
+    window.consigneAttendueVerification = consigne;
+    window.tentativesVerification = 0;
 
-  message.textContent =
-    'Commande envoyée. Vérification auprès de MELCloud...';
+    message.textContent =
+      'Commande envoyée. Vérification auprès de MELCloud...';
 
-  // Première relecture après 3 secondes
-  setTimeout(chargerTemperatures, 3000);
-})
-.catch(function(erreur) {
-  console.error('Erreur envoi consigne :', erreur);
-  message.textContent = 'Erreur lors de l’envoi de la commande.';
-});
+    setTimeout(chargerTemperatures, 3000);
+  })
+  .catch(function(erreur) {
+    console.error('Erreur envoi consigne :', erreur);
+    message.textContent = 'Erreur lors de l’envoi de la commande.';
+  });
+}
 
-}); // Fin du bouton Appliquer
+// Programmation de l'envoi 5 secondes après la dernière modification
+function programmerEnvoiConsigne() {
+  clearTimeout(temporisationConsigne);
 
+  document.getElementById('messageConsigne').textContent =
+    'Envoi automatique dans 5 secondes...';
+
+  temporisationConsigne = setTimeout(function() {
+    envoyerNouvelleConsigne();
+  }, 5000);
+}
+
+// Bouton moins
 document.getElementById('btnMoins').addEventListener('click', function() {
+  if (!Number.isFinite(window.nouvelleConsigne)) return;
+
   window.nouvelleConsigne = Math.max(
     15,
     window.nouvelleConsigne - 0.5
   );
+
   actualiserNouvelleConsigne();
+  programmerEnvoiConsigne();
 });
 
+// Bouton plus
 document.getElementById('btnPlus').addEventListener('click', function() {
+  if (!Number.isFinite(window.nouvelleConsigne)) return;
+
   window.nouvelleConsigne = Math.min(
     25,
     window.nouvelleConsigne + 0.5
   );
-  actualiserNouvelleConsigne();
-});
 
+  actualiserNouvelleConsigne();
+  programmerEnvoiConsigne();
+});
 const ctx = document.getElementById('temperatureChart');
 
   window.temperatureChart = new Chart(ctx, {
@@ -1378,8 +1476,10 @@ if (live) {
       window.nouvelleConsigne.toFixed(1) + ' °C';
   }
 
-  document.getElementById('livePower').textContent =
-    live.power ? 'En marche' : 'À l’arrêt';
+const boutonPower = document.getElementById('livePower');
+
+boutonPower.textContent = live.power ? 'ON' : 'OFF';
+boutonPower.classList.toggle('off', !live.power);
 
   document.getElementById('liveDemande').textContent =
     live.demande + ' %';

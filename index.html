@@ -1690,8 +1690,12 @@ function chargerEnergiePeriode() {
     window.energyPeriodChart.data.datasets[1].data =
       reponse.data.map(d => Number(d.production));
 
-    window.energyPeriodChart.data.datasets[2].data =
-      reponse.data.map(d => Number(d.cop));
+// COP : ne pas afficher les valeurs nulles ou égales à zéro
+window.energyPeriodChart.data.datasets[2].data =
+  reponse.data.map(d => {
+    const cop = Number(d.cop);
+    return Number.isFinite(cop) && cop > 0 ? cop : null;
+  });
 
     window.energyPeriodChart.update();
 

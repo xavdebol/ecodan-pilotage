@@ -1686,6 +1686,15 @@ console.log(
   "DATES REÇUES PAR LE GRAPHIQUE :",
   reponse.data.map(d => d.date)
 );
+    console.log(
+  "ÉNERGIE CONSOMMÉE :",
+  reponse.data.map(d => d.consommation)
+);
+
+console.log(
+  "ÉNERGIE PRODUITE :",
+  reponse.data.map(d => d.production)
+);
     window.energyPeriodChart.data.datasets[0].data =
    reponse.data.map(d =>
   d.consommation == null ? null : Number(d.consommation)

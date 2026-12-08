@@ -466,6 +466,23 @@ h1 {
     font-size: 21px;
   }
 }
+    .energy-tab {
+  flex: 1;
+  min-width: 90px;
+  padding: 10px;
+  border: 1px solid #4b5563;
+  border-radius: 7px;
+  background: #374151;
+  color: #d1d5db;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.energy-tab.active {
+  background: #0d6efd;
+  border-color: #0d6efd;
+  color: white;
+}
   </style>
 </head>
 <body>
@@ -507,108 +524,185 @@ h1 {
 
   </section>
 
+  <!-- ================================================== -->
+  <!-- INFORMATIONS EN TEMPS RÉEL DE LA PAC                -->
+  <!-- ================================================== -->
+
   <div class="infos-pac">
     <span>Demande chauffage : <strong id="liveDemande">-- %</strong></span>
     <span>MELCloud : <strong id="liveConnexion">--</strong></span>
   </div>
-<section class="cards" id="liveTemperatures">
-  <div class="card">
-    <div class="label">Température de départ</div>
-    <div class="value" style="color:#ef4444">
-      <span id="liveDepart">--</span>
-      <span class="unit">°C</span>
+
+  <!-- Températures instantanées -->
+  <section class="cards" id="liveTemperatures">
+    <div class="card">
+      <div class="label">Température de départ</div>
+      <div class="value" style="color:#ef4444">
+        <span id="liveDepart">--</span>
+        <span class="unit">°C</span>
+      </div>
     </div>
-  </div>
 
-  <div class="card">
-    <div class="label">Température de retour</div>
-    <div class="value" style="color:#3b82f6">
-      <span id="liveRetour">--</span>
-      <span class="unit">°C</span>
+    <div class="card">
+      <div class="label">Température de retour</div>
+      <div class="value" style="color:#3b82f6">
+        <span id="liveRetour">--</span>
+        <span class="unit">°C</span>
+      </div>
     </div>
-  </div>
 
-  <div class="card">
-    <div class="label">Écart de température (ΔT)</div>
-    <div class="value" style="color:#22c55e">
-      <span id="liveDeltaT">--</span>
-      <span class="unit">°C</span>
+    <div class="card">
+      <div class="label">Écart de température (ΔT)</div>
+      <div class="value" style="color:#22c55e">
+        <span id="liveDeltaT">--</span>
+        <span class="unit">°C</span>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="panel">
-  <h2>Températures du circuit de chauffage</h2>
-  <div style="height:320px; position:relative;">
-    <canvas id="temperatureChart"></canvas>
-  </div>
-</section>
+  <!-- Graphique des températures du circuit de chauffage -->
+  <section class="panel">
+    <h2>Températures du circuit de chauffage</h2>
+    <div style="height:320px; position:relative;">
+      <canvas id="temperatureChart"></canvas>
+    </div>
+  </section>
 
-<section class="panel">
-  <h2>Température horaire</h2>
-  <div style="height:320px; position:relative;">
-    <canvas id="roomOutdoorChart"></canvas>
-  </div>
-</section>
-  
-<section class="panel">
-  <h2>Énergie mensuelle de la PAC</h2>
+  <!-- Graphique des températures intérieures et extérieures -->
+  <section class="panel">
+    <h2>Température horaire</h2>
+    <div style="height:320px; position:relative;">
+      <canvas id="roomOutdoorChart"></canvas>
+    </div>
+  </section>
 
-  <div style="display:flex; align-items:center; justify-content:center; gap:20px; margin-bottom:15px;">
-    <button id="previousEnergyYear" type="button" aria-label="Année précédente">◀</button>
-    <strong id="energyYear" style="font-size:18px;">2026</strong>
-    <button id="nextEnergyYear" type="button" aria-label="Année suivante">▶</button>
-  </div>
+  <!-- ================================================== -->
+  <!-- RAPPORT ÉNERGÉTIQUE DE LA PAC                       -->
+  <!-- ================================================== -->
+
+  <section class="panel" id="energyPanel">
+
+    <h2>Rapport énergétique de la PAC</h2>
+
+    <!-- Sélection de la période : Semaine / Mois / Années -->
+    <div id="energyTabs" style="
+      display:flex;
+      gap:8px;
+      margin-bottom:20px;
+      flex-wrap:wrap;
+    ">
+      <button type="button" class="energy-tab active" data-view="week">
+        Semaine
+      </button>
+
+      <button type="button" class="energy-tab" data-view="month">
+        Mois
+      </button>
+
+      <button type="button" class="energy-tab" data-view="year">
+        Années
+      </button>
+    </div>
+
+    <!-- ================================================ -->
+    <!-- VUE ANNUELLE                                      -->
+    <!-- Affichage des 12 mois, totaux et comparaisons     -->
+    <!-- ================================================ -->
+
+    <div id="energyYearView">
+
+      <!-- Navigation entre les années -->
+      <div style="display:flex; align-items:center; justify-content:center; gap:20px; margin-bottom:15px;">
+        <button id="previousEnergyYear" type="button" aria-label="Année précédente">◀</button>
+        <strong id="energyYear" style="font-size:18px;">2026</strong>
+        <button id="nextEnergyYear" type="button" aria-label="Année suivante">▶</button>
+      </div>
+
+      <!-- Totaux annuels -->
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:18px;">
+
+        <div style="background:#292524; padding:12px; border-radius:8px; text-align:center;">
+          <div style="font-size:12px; color:#f59e0b;">Consommation</div>
+          <div id="energyTotalConsumed" style="font-size:20px; font-weight:bold; margin-top:5px;">—</div>
+          <div style="font-size:11px; color:#9ca3af;">kWh</div>
+        </div>
+
+        <div style="background:#1e293b; padding:12px; border-radius:8px; text-align:center;">
+          <div style="font-size:12px; color:#38bdf8;">Production</div>
+          <div id="energyTotalProduced" style="font-size:20px; font-weight:bold; margin-top:5px;">—</div>
+          <div style="font-size:11px; color:#9ca3af;">kWh</div>
+        </div>
+
+        <div style="background:#14532d; padding:12px; border-radius:8px; text-align:center;">
+          <div style="font-size:12px; color:#4ade80;">COP global</div>
+          <div id="energyAnnualCop" style="font-size:20px; font-weight:bold; margin-top:5px;">—</div>
+          <div style="font-size:11px; color:#9ca3af;">Production / consommation</div>
+        </div>
+
+      </div>
+
+      <!-- Comparaison avec l'année précédente -->
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:18px;">
+
+        <div style="background:#1f2937; padding:10px; border-radius:8px; text-align:center;">
+          <div style="font-size:11px; color:#f59e0b;">Évolution consommation</div>
+          <div id="energyCompareConsumed" style="font-size:17px; font-weight:bold; margin-top:5px;">—</div>
+        </div>
+
+        <div style="background:#1f2937; padding:10px; border-radius:8px; text-align:center;">
+          <div style="font-size:11px; color:#38bdf8;">Évolution production</div>
+          <div id="energyCompareProduced" style="font-size:17px; font-weight:bold; margin-top:5px;">—</div>
+        </div>
+
+        <div style="background:#1f2937; padding:10px; border-radius:8px; text-align:center;">
+          <div style="font-size:11px; color:#4ade80;">Évolution COP</div>
+          <div id="energyCompareCop" style="font-size:17px; font-weight:bold; margin-top:5px;">—</div>
+        </div>
+
+      </div>
+
+      <!-- Graphique énergétique annuel -->
+      <div style="height:360px; position:relative;">
+        <canvas id="energyChart"></canvas>
+      </div>
+
+    </div>
+    <!-- FIN DE LA VUE ANNUELLE -->
 
 
-<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:18px;">
+    <!-- ================================================ -->
+    <!-- VUES SEMAINE ET MOIS                              -->
+    <!-- Graphique journalier : consommation, production, COP -->
+    <!-- ================================================ -->
 
-  <div style="background:#292524; padding:12px; border-radius:8px; text-align:center;">
-    <div style="font-size:12px; color:#f59e0b;">Consommation</div>
-    <div id="energyTotalConsumed" style="font-size:20px; font-weight:bold; margin-top:5px;">—</div>
-    <div style="font-size:11px; color:#9ca3af;">kWh</div>
-  </div>
+    <div id="energyPeriodView" style="display:none;">
 
-  <div style="background:#1e293b; padding:12px; border-radius:8px; text-align:center;">
-    <div style="font-size:12px; color:#38bdf8;">Production</div>
-    <div id="energyTotalProduced" style="font-size:20px; font-weight:bold; margin-top:5px;">—</div>
-    <div style="font-size:11px; color:#9ca3af;">kWh</div>
-  </div>
+      <!-- Navigation entre les périodes -->
+      <div style="display:flex; justify-content:center; align-items:center; gap:15px; margin-bottom:15px;">
+        <button id="previousEnergyPeriod" type="button">◀</button>
+        <strong id="energyPeriodTitle">Semaine</strong>
+        <button id="nextEnergyPeriod" type="button">▶</button>
+      </div>
 
-  <div style="background:#14532d; padding:12px; border-radius:8px; text-align:center;">
-    <div style="font-size:12px; color:#4ade80;">COP global</div>
-    <div id="energyAnnualCop" style="font-size:20px; font-weight:bold; margin-top:5px;">—</div>
-    <div style="font-size:11px; color:#9ca3af;">Production / consommation</div>
-  </div>
+      <!-- Graphique énergétique journalier -->
+      <div style="height:360px; position:relative;">
+        <canvas id="energyPeriodChart"></canvas>
+      </div>
 
-</div>
+    </div>
+    <!-- FIN DES VUES SEMAINE ET MOIS -->
+
+  </section>
+  <!-- FIN DU RAPPORT ÉNERGÉTIQUE -->
 
 
-<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:18px;">
+  <!-- ================================================== -->
+  <!-- PROGRAMMATION HEBDOMADAIRE                         -->
+  <!-- ================================================== -->
 
-  <div style="background:#1f2937; padding:10px; border-radius:8px; text-align:center;">
-    <div style="font-size:11px; color:#f59e0b;">Évolution consommation</div>
-    <div id="energyCompareConsumed" style="font-size:17px; font-weight:bold; margin-top:5px;">—</div>
-  </div>
+  <section class="panel" id="timerPanel">
 
-  <div style="background:#1f2937; padding:10px; border-radius:8px; text-align:center;">
-    <div style="font-size:11px; color:#38bdf8;">Évolution production</div>
-    <div id="energyCompareProduced" style="font-size:17px; font-weight:bold; margin-top:5px;">—</div>
-  </div>
 
-  <div style="background:#1f2937; padding:10px; border-radius:8px; text-align:center;">
-    <div style="font-size:11px; color:#4ade80;">Évolution COP</div>
-    <div id="energyCompareCop" style="font-size:17px; font-weight:bold; margin-top:5px;">—</div>
-  </div>
-
-</div>
-
-  
-<div style="height:360px; position:relative;">
-  <canvas id="energyChart"></canvas>
-</div>
-
-</section>
   
 <section class="panel" id="timerPanel">
 
@@ -1397,6 +1491,295 @@ ctxEnergy.addEventListener('touchend', function(e) {
 
 // Chargement initial : année en cours
 chargerEnergieAnnuelle(anneeEnergie);
+
+// ==================================================
+// GRAPHIQUE ÉNERGÉTIQUE JOURNALIER (SEMAINE / MOIS)
+// ==================================================
+
+const ctxEnergyPeriod = document.getElementById('energyPeriodChart');
+
+window.energyPeriodChart = new Chart(ctxEnergyPeriod, {
+  type: 'bar',
+  data: {
+    labels: [],
+    datasets: [
+      {
+        type: 'bar',
+        label: 'Énergie consommée (kWh)',
+        data: [],
+        backgroundColor: '#f59e0b',
+        yAxisID: 'energie'
+      },
+      {
+        type: 'bar',
+        label: 'Énergie produite (kWh)',
+        data: [],
+        backgroundColor: '#38bdf8',
+        yAxisID: 'energie'
+      },
+      {
+        type: 'line',
+        label: 'COP',
+        data: [],
+        borderColor: '#22c55e',
+        backgroundColor: '#22c55e',
+        borderWidth: 2,
+        tension: 0.3,
+        pointRadius: 3,
+        yAxisID: 'cop'
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: {
+      mode: 'index',
+      intersect: false
+    },
+    plugins: {
+      legend: {
+        labels: {
+          color: '#e5e7eb'
+        }
+      }
+    },
+    scales: {
+      x: {
+        ticks: {
+          color: '#d1d5db'
+        },
+        grid: {
+          color: '#374151'
+        }
+      },
+      energie: {
+        type: 'linear',
+        position: 'left',
+        beginAtZero: true,
+        title: {
+          display: true,
+          text: 'Énergie (kWh)',
+          color: '#e5e7eb'
+        },
+        ticks: {
+          color: '#d1d5db'
+        },
+        grid: {
+          color: '#374151'
+        }
+      },
+      cop: {
+        type: 'linear',
+        position: 'right',
+        beginAtZero: true,
+        title: {
+          display: true,
+          text: 'COP',
+          color: '#22c55e'
+        },
+        ticks: {
+          color: '#22c55e'
+        },
+        grid: {
+          drawOnChartArea: false
+        }
+      }
+    }
+  }
+});
+
+// ==================================================
+// GESTION DES VUES SEMAINE ET MOIS
+// Chargement des données énergétiques journalières
+// ==================================================
+
+// URL du déploiement Apps Script en lecture (JZA)
+const urlEnergyPeriod =
+  'https://script.google.com/macros/s/AKfycbx-6Ez5m1JCrAySFFJ_oo2--x6loGK9uqW_emEJiBmzo_zsZGUREEm09rmAu_yY9XnJZA/exec';
+
+// Vue actuellement sélectionnée
+let energyPeriodMode = 'week';
+
+// Date de référence pour la navigation
+let energyPeriodDate = new Date();
+
+// Formate une date locale en YYYY-MM-DD
+function energyDateToISO(date) {
+  const annee = date.getFullYear();
+  const mois = String(date.getMonth() + 1).padStart(2, '0');
+  const jour = String(date.getDate()).padStart(2, '0');
+
+  return `${annee}-${mois}-${jour}`;
+}
+
+// Charge les données de la période sélectionnée
+function chargerEnergiePeriode() {
+
+  let debut;
+  let fin;
+
+  if (energyPeriodMode === 'week') {
+
+    // Les 7 derniers jours, aujourd'hui inclus
+    fin = new Date(
+      energyPeriodDate.getFullYear(),
+      energyPeriodDate.getMonth(),
+      energyPeriodDate.getDate()
+    );
+
+    debut = new Date(fin);
+    debut.setDate(debut.getDate() - 6);
+
+    document.getElementById('energyPeriodTitle').textContent =
+      `${debut.toLocaleDateString('fr-FR')} au ${fin.toLocaleDateString('fr-FR')}`;
+
+  } else {
+
+    // Premier et dernier jour du mois sélectionné
+    debut = new Date(
+      energyPeriodDate.getFullYear(),
+      energyPeriodDate.getMonth(),
+      1
+    );
+
+    fin = new Date(
+      energyPeriodDate.getFullYear(),
+      energyPeriodDate.getMonth() + 1,
+      0
+    );
+
+    document.getElementById('energyPeriodTitle').textContent =
+      debut.toLocaleDateString('fr-FR', {
+        month: 'long',
+        year: 'numeric'
+      });
+  }
+
+  const dateDebut = energyDateToISO(debut);
+  const dateFin = energyDateToISO(fin);
+
+  // Identifiant unique pour la réponse JSONP
+  const callbackName =
+    'energyPeriodCallback_' + Date.now();
+
+  window[callbackName] = function(reponse) {
+
+    // Nettoyage du callback
+    delete window[callbackName];
+
+    if (!reponse || !reponse.success || !Array.isArray(reponse.data)) {
+      console.error('Réponse énergétique invalide :', reponse);
+      return;
+    }
+
+    // Mise à jour du graphique
+    window.energyPeriodChart.data.labels =
+      reponse.data.map(d => {
+        const date = new Date(d.date + 'T12:00:00');
+        return date.toLocaleDateString('fr-FR', {
+          weekday: 'short',
+          day: '2-digit',
+          month: '2-digit'
+        });
+      });
+
+    window.energyPeriodChart.data.datasets[0].data =
+      reponse.data.map(d => Number(d.consommation));
+
+    window.energyPeriodChart.data.datasets[1].data =
+      reponse.data.map(d => Number(d.production));
+
+    window.energyPeriodChart.data.datasets[2].data =
+      reponse.data.map(d => Number(d.cop));
+
+    window.energyPeriodChart.update();
+
+  };
+
+  // Appel JSONP vers Apps Script
+  const script = document.createElement('script');
+
+  script.src =
+    `${urlEnergyPeriod}?energieJour=1` +
+    `&debut=${dateDebut}` +
+    `&fin=${dateFin}` +
+    `&callback=${callbackName}`;
+
+  script.onerror = function() {
+    delete window[callbackName];
+    console.error('Erreur de chargement des données énergétiques.');
+  };
+
+  document.body.appendChild(script);
+  script.onload = function() {
+    script.remove();
+  };
+}
+
+// ==================================================
+// NAVIGATION ENTRE LES PÉRIODES
+// ==================================================
+
+document.getElementById('previousEnergyPeriod').addEventListener('click', () => {
+
+  if (energyPeriodMode === 'week') {
+    energyPeriodDate.setDate(energyPeriodDate.getDate() - 7);
+  } else {
+    energyPeriodDate.setMonth(energyPeriodDate.getMonth() - 1);
+  }
+
+  chargerEnergiePeriode();
+});
+
+document.getElementById('nextEnergyPeriod').addEventListener('click', () => {
+
+  if (energyPeriodMode === 'week') {
+    energyPeriodDate.setDate(energyPeriodDate.getDate() + 7);
+  } else {
+    energyPeriodDate.setMonth(energyPeriodDate.getMonth() + 1);
+  }
+
+  chargerEnergiePeriode();
+});
+
+// ==================================================
+// SÉLECTION DES ONGLETS SEMAINE / MOIS / ANNÉES
+// ==================================================
+
+document.querySelectorAll('.energy-tab').forEach(bouton => {
+
+  bouton.addEventListener('click', () => {
+
+    energyPeriodMode = bouton.dataset.view;
+
+    document.querySelectorAll('.energy-tab').forEach(b => {
+      b.classList.toggle('active', b === bouton);
+    });
+
+    const vueAnnuelle =
+      document.getElementById('energyYearView');
+
+    const vuePeriode =
+      document.getElementById('energyPeriodView');
+
+    if (energyPeriodMode === 'year') {
+
+      vueAnnuelle.style.display = 'block';
+      vuePeriode.style.display = 'none';
+
+    } else {
+
+      vueAnnuelle.style.display = 'none';
+      vuePeriode.style.display = 'block';
+
+      energyPeriodDate = new Date();
+      chargerEnergiePeriode();
+    }
+
+  });
+
+});
 
   // Réception des données de la PAC
   window.ecodanReceiveData = function(result) {

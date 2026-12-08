@@ -1674,15 +1674,14 @@ function chargerEnergiePeriode() {
     }
 
     // Mise à jour du graphique
-    window.energyPeriodChart.data.labels =
-      reponse.data.map(d => {
-        const date = new Date(d.date + 'T12:00:00');
-        return date.toLocaleDateString('fr-FR', {
-          weekday: 'short',
-          day: '2-digit',
-          month: '2-digit'
-        });
+window.energyPeriodChart.data.labels =
+  reponse.data.map(d => {
+    return new Date(d.date + 'T12:00:00')
+      .toLocaleDateString('fr-FR', {
+        day: '2-digit',
+        month: '2-digit'
       });
+  });
 
     window.energyPeriodChart.data.datasets[0].data =
    reponse.data.map(d =>

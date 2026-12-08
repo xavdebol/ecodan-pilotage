@@ -1725,27 +1725,53 @@ window.energyPeriodChart.data.datasets[2].data =
 // NAVIGATION ENTRE LES PÉRIODES
 // ==================================================
 
+
+// ==================================================
+// NAVIGATION ENTRE LES PÉRIODES
+// ==================================================
+
+// Période précédente
 document.getElementById('previousEnergyPeriod').addEventListener('click', () => {
 
   if (energyPeriodMode === 'week') {
+
     energyPeriodDate.setDate(energyPeriodDate.getDate() - 7);
+
   } else {
-    energyPeriodDate.setMonth(energyPeriodDate.getMonth() - 1);
+
+    // On se place au premier jour du mois précédent
+    energyPeriodDate = new Date(
+      energyPeriodDate.getFullYear(),
+      energyPeriodDate.getMonth() - 1,
+      1
+    );
+
   }
 
   chargerEnergiePeriode();
 });
 
+// Période suivante
 document.getElementById('nextEnergyPeriod').addEventListener('click', () => {
 
   if (energyPeriodMode === 'week') {
+
     energyPeriodDate.setDate(energyPeriodDate.getDate() + 7);
+
   } else {
-    energyPeriodDate.setMonth(energyPeriodDate.getMonth() + 1);
+
+    // On se place au premier jour du mois suivant
+    energyPeriodDate = new Date(
+      energyPeriodDate.getFullYear(),
+      energyPeriodDate.getMonth() + 1,
+      1
+    );
+
   }
 
   chargerEnergiePeriode();
 });
+
 
 // ==================================================
 // SÉLECTION DES ONGLETS SEMAINE / MOIS / ANNÉES

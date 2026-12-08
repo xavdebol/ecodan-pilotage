@@ -1682,15 +1682,13 @@ window.energyPeriodChart.data.labels =
         month: '2-digit'
       });
   });
-
+console.log(
+  "DATES REÇUES PAR LE GRAPHIQUE :",
+  reponse.data.map(d => d.date)
+);
     window.energyPeriodChart.data.datasets[0].data =
    reponse.data.map(d =>
   d.consommation == null ? null : Number(d.consommation)
-);
-
-    window.energyPeriodChart.data.datasets[1].data =
-reponse.data.map(d =>
-  d.production == null ? null : Number(d.production)
 );
 
 // COP : ne pas afficher les valeurs nulles ou égales à zéro

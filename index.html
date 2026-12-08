@@ -591,17 +591,11 @@ h1 {
       margin-bottom:20px;
       flex-wrap:wrap;
     ">
-      <button type="button" class="energy-tab active" data-view="week">
-        Semaine
-      </button>
+<button type="button" class="energy-tab" data-view="week">Semaine</button>
 
-      <button type="button" class="energy-tab" data-view="month">
-        Mois
-      </button>
+      <button type="button" class="energy-tab" data-view="month">Mois</button>
 
-      <button type="button" class="energy-tab" data-view="year">
-        Années
-      </button>
+     <button type="button" class="energy-tab active" data-view="year">Années</button>
     </div>
 
     <!-- ================================================ -->
@@ -1517,17 +1511,19 @@ window.energyPeriodChart = new Chart(ctxEnergyPeriod, {
         backgroundColor: '#38bdf8',
         yAxisID: 'energie'
       },
-      {
-        type: 'line',
-        label: 'COP',
-        data: [],
-        borderColor: '#22c55e',
-        backgroundColor: '#22c55e',
-        borderWidth: 2,
-        tension: 0.3,
-        pointRadius: 3,
-        yAxisID: 'cop'
-      }
+{
+  type:'line',
+  label:'COP',
+  data:[],
+  borderColor:'#22c55e',
+  backgroundColor:'#22c55e',
+  borderWidth:3,
+  tension:0.3,
+  pointRadius:4,
+  pointHoverRadius:6,
+  yAxisID:'cop',
+  order:0
+}
     ]
   },
   options: {
@@ -1599,7 +1595,7 @@ const urlEnergyPeriod =
   'https://script.google.com/macros/s/AKfycbx-6Ez5m1JCrAySFFJ_oo2--x6loGK9uqW_emEJiBmzo_zsZGUREEm09rmAu_yY9XnJZA/exec';
 
 // Vue actuellement sélectionnée
-let energyPeriodMode = 'week';
+let energyPeriodMode = 'year';
 
 // Date de référence pour la navigation
 let energyPeriodDate = new Date();

@@ -1685,10 +1685,14 @@ function chargerEnergiePeriode() {
       });
 
     window.energyPeriodChart.data.datasets[0].data =
-      reponse.data.map(d => Number(d.consommation));
+   reponse.data.map(d =>
+  d.consommation == null ? null : Number(d.consommation)
+);
 
     window.energyPeriodChart.data.datasets[1].data =
-      reponse.data.map(d => Number(d.production));
+reponse.data.map(d =>
+  d.production == null ? null : Number(d.production)
+);
 
 // COP : ne pas afficher les valeurs nulles ou égales à zéro
 window.energyPeriodChart.data.datasets[2].data =
